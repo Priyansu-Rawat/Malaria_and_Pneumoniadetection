@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-gray-100">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Malaria Detection</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen flex items-center justify-center px-4 sm:px-6 bg-gradient-to-tr from-blue-50 to-gray-100">
+
+  <div class="bg-white shadow-xl rounded-2xl p-6 sm:p-8 w-full max-w-lg">
+    <h1 class="text-3xl font-bold text-center text-blue-700 mb-6">Malaria Detection</h1>
+
+    <form id="uploadForm" enctype="multipart/form-data" class="space-y-4">
+      <label for="imageInput" class="block cursor-pointer">
+        <div class="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-400 rounded-xl hover:bg-gray-100 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-gray-400 mb-2" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M4 3a2 2 0 00-2 2v3h2V5h12v10H4v-3H2v3a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4z" />
+            <path d="M8 11l2-2 2 2h-4z" />
+          </svg>
+          <span id="fileLabel" class="text-sm text-gray-500">Click or drag to upload X-ray image</span>
+        </div>
+        <input type="file" name="image" accept="image/*" class="hidden" id="imageInput" required>
+      </label>
+
+      <div id="previewContainer" class="hidden">
+        <img id="previewImage" class="rounded-xl shadow-md w-full max-h-64 object-cover my-4" />
+      </div>
+
+      <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-xl transition">
+        Predict
+      </button>
+
+      <div id="loading" class="text-center text-gray-500 hidden">Analyzing image...</div>
+    </form>
+
+    <div id="result" class="mt-6 text-lg font-semibold text-center hidden"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById('uploadForm');
+    const imageInput = document.getElementById('imageInput');
+    const previewContainer = document.getElementById('previewContainer');
+    const previewImage = document.getElementById('previewImage');
+    const resultDiv = document.getElementById('result');
+    const fileLabel = document.getElementById('fileLabel');
+    const loading = document.getElementById('loading');
+
+    imageInput.addEventListener('change', () => {
+      const file = imageInput.files[0];
+      if (file) {
+        fileLabel.innerText = file.name;
+        const reader = new FileReader();
+        reader.onload = e => {
+          previewImage.src = e.target.result;
+          previewContainer.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const file = imageInput.files[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append('image', file);
+
+      resultDiv.classList.add('hidden');
+      loading.classList.remove('hidden');
+
+      try {
+        const response = await fetch('/predictMalaria', {
+          method: 'POST',
+          body: formData
+        });
+
+        const result = await response.json();
+        resultDiv.innerText = `🩺 ${result.label} (Confidence: ${(result.prob * 100).toFixed(1)}%)`;
+        resultDiv.classList.remove('hidden');
+      } catch (error) {
+        resultDiv.innerText = '❌ Error: Could not process image.';
+        resultDiv.classList.remove('hidden');
+      } finally {
+        loading.classList.add('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
